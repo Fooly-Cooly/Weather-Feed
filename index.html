@@ -341,7 +341,7 @@
 
   <footer class="fc-footer">
     <p>Data courtesy of <a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer">Open-Meteo</a>.
-    For detailed alerts &amp; radar: <a href="https://www.weather.gov/" target="_blank" rel="noopener noreferrer">weather.gov</a></p>
+    For detailed alerts &amp; radar: <a id="weather-gov-link" href="https://www.weather.gov/" target="_blank" rel="noopener noreferrer">weather.gov</a></p>
     <span class="fc-mono fc-muted">fooly-cooly</span><span class="fc-cursor" aria-hidden="true"></span>
   </footer>
 </div>
@@ -403,7 +403,8 @@
     sun: document.getElementById('sun'),
     hourly: document.getElementById('hourly'),
     forecast: document.getElementById('forecast'),
-    aqiGrid: document.getElementById('aqi-grid')
+    aqiGrid: document.getElementById('aqi-grid'),
+    weatherGovLink: document.getElementById('weather-gov-link')
   };
 
   // ─────────────────────────────────────────────────────────────
@@ -686,7 +687,20 @@
     el.wind.textContent = formatWind(currentRaw.wind);
     el.uv.textContent = currentRaw.uvMax != null ? currentRaw.uvMax.toFixed(1) : '—';
     el.sun.textContent = formatTime(currentRaw.sunrise) + ' / ' + formatTime(currentRaw.sunset);
+
+    const isUsOrGeo = !currentLocation.country || currentLocation.country === 'United States';
+    el.weatherGovLink.href = isUsOrGeo
+      ? `https://forecast.weather.gov/MapClick.php?lat=${currentLocation.latitude.toFixed(4)}&lon=${currentLocation.longitude.toFixed(4)}`
+      : 'https://www.weather.gov/';
   }
+
+  el.hourly.addEventListener('wheel', e => {
+    if (el.hourly.scrollWidth <= el.hourly.clientWidth) return;
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      e.preventDefault();
+      el.hourly.scrollLeft += e.deltaY;
+    }
+  }, { passive: false });
 
   function renderHourly() {
     if (!hourlyRaw.length) { el.hourly.innerHTML = '<p class="no-data">No hourly data.</p>'; return; }
