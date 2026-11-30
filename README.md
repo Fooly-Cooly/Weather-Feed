@@ -12,12 +12,12 @@ A clean, responsive weather application matching the Fooly-Cooly terminal design
 
 ### Features
 
-- 🌡️ **Current Conditions:** Real-time temperature, apparent temperature, humidity, wind speed, pressure, and UV index.
-- 📅 **7-Day Forecast:** Daily highs/lows, weather icons, and precipitation probabilities.
-- 📈 **Hourly Trends:** Temperature and precipitation breakdown throughout the day.
-- 🔍 **City Geocoding:** Search any city or location worldwide with instant autocomplete.
-- 🔄 **Imperial / Metric Toggle:** Switch seamlessly between °F/mph and °C/km/h.
-- 📡 **Direct Links:** One-click shortcuts to radar, satellite, and National Weather Service alerts.
+- 🌡️ **Current Conditions:** Real-time temperature, apparent temperature, rain chance, humidity, wind speed, UV index, sunrise/sunset times, and a live city-local clock.
+- 📅 **7-Day Forecast:** Daily highs/lows, temperature range bars, weather icons, and precipitation probabilities.
+- 📈 **Hourly Trends:** Next-24-hour temperature and precipitation breakdown.
+- 🔍 **City Geocoding & Saved Locations:** Search any city worldwide with instant autocomplete, browser geolocation, and drag-and-drop reorderable location chips.
+- 🔄 **Unit & Time Toggles:** Switch seamlessly between °F/mph and °C/km/h, and between 12-hour and 24-hour time formats.
+- 📡 **Direct Links:** Link to [weather.gov](https://www.weather.gov/) for detailed alerts and radar.
 
 ---
 
