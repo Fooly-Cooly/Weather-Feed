@@ -13,6 +13,7 @@ A clean, responsive weather application matching the Fooly-Cooly terminal design
 ### Features
 
 - 🌡️ **Current Conditions:** Real-time temperature, apparent temperature, rain chance, humidity, wind speed, UV index, sunrise/sunset times, and a live city-local clock.
+- 🍃 **Air Quality:** Live US AQI (with category rating), PM2.5, PM10, and Ozone (O₃) levels.
 - 📅 **7-Day Forecast:** Daily highs/lows, temperature range bars, weather icons, and precipitation probabilities.
 - 📈 **Hourly Trends:** Next-24-hour temperature and precipitation breakdown.
 - 🔍 **City Geocoding & Saved Locations:** Search any city worldwide with instant autocomplete, browser geolocation, and drag-and-drop reorderable location chips.

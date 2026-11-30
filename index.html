@@ -58,7 +58,7 @@
   a { color: var(--fc-green-dim); text-decoration: none; transition: color var(--fc-transition); }
   a:hover { color: var(--fc-green); }
 
-  .fc-container { width: 100%; max-width: var(--wd-max, 920px); margin-inline: auto; padding-inline: 20px; }
+  .fc-container { width: 100%; max-width: var(--wd-max, 920px); margin-inline: auto; padding-inline: 20px; min-height: 100dvh; display: flex; flex-direction: column; }
 
   .fc-rule { border: none; height: 1px; background: linear-gradient(90deg, transparent, var(--fc-green-dim), transparent); opacity: 0.5; margin: 0; }
 
@@ -86,8 +86,8 @@
   .btn-fc--ghost:hover { color: var(--fc-green); }
 
   .fc-footer {
-    padding: 32px 0 24px; text-align: center; border-top: 1px solid var(--fc-green-border);
-    margin-top: 24px; font-family: var(--fc-font-mono); font-size: 0.72rem;
+    padding: 18px 0 16px; text-align: center; border-top: 1px solid var(--fc-green-border);
+    margin-top: auto; font-family: var(--fc-font-mono); font-size: 0.72rem;
     color: var(--fc-text-muted); letter-spacing: 0.08em;
   }
   .fc-cursor { display: inline-block; width: 8px; height: 1em; background: var(--fc-green); vertical-align: baseline; animation: fc-blink 1.1s step-end infinite; margin-left: 3px; }
@@ -96,19 +96,19 @@
 
 <style>
   :root {
-    --wd-max: 920px;
+    --wd-max: 1080px;
     --wd-bad: #f87171;
   }
 
   /* ── Page header ── */
   .wd-header {
     display: flex; align-items: flex-end; justify-content: space-between;
-    flex-wrap: wrap; gap: 12px; padding: 32px 0 24px;
+    flex-wrap: wrap; gap: 12px; padding: 18px 0 14px;
   }
   .wd-header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
   /* ── Search + suggestions ── */
-  .wd-search-row { display: flex; gap: 8px; padding: 20px 0; position: relative; flex-wrap: wrap; }
+  .wd-search-row { display: flex; gap: 8px; padding: 12px 0; position: relative; flex-wrap: wrap; }
   .wd-search-field { position: relative; flex: 1; min-width: 220px; }
   .wd-search-field input {
     width: 100%; padding: 10px 14px; border-radius: var(--fc-radius-sm);
@@ -133,7 +133,7 @@
   .wd-suggestion-sub { color: var(--fc-text-muted); font-size: 0.76rem; font-family: var(--fc-font-mono); margin-top: 2px; }
 
   /* ── Saved locations ── */
-  .wd-saved-row { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 20px; }
+  .wd-saved-row { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 12px; }
   .wd-chip {
     display: inline-flex; align-items: center; gap: 2px;
     padding-right: 8px; border-radius: 999px;
@@ -169,8 +169,8 @@
   /* ── Current conditions ── */
   .wd-current {
     background: var(--fc-surface-2); border: 1px solid var(--fc-green-border);
-    border-radius: var(--fc-radius-lg); padding: 24px 28px;
-    display: flex; align-items: center; gap: 28px; flex-wrap: wrap;
+    border-radius: var(--fc-radius-lg); padding: 18px 24px;
+    display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
     transition: opacity var(--fc-transition);
   }
   .wd-current.is-loading { opacity: 0.55; }
@@ -188,55 +188,79 @@
   .wd-stat-value { font-weight: 600; font-size: 0.95rem; color: var(--fc-text); margin-top: 2px; }
 
   /* ── Sections ── */
-  .wd-section { margin-top: 32px; }
+  .wd-section { margin-top: 16px; }
   .wd-section-title {
     font-family: var(--fc-font-mono); font-size: 0.78rem; color: var(--fc-text-muted);
-    text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 12px;
+    text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px;
   }
 
   /* ── Hourly strip ── */
   .wd-hourly {
-    display: flex; gap: 4px; overflow-x: auto; padding-bottom: 8px;
+    display: flex; gap: 4px; overflow-x: auto; padding-bottom: 6px;
+    touch-action: pan-x;
     scrollbar-width: thin; scrollbar-color: var(--fc-green-border-hover) transparent;
   }
   .wd-hour {
-    flex: 0 0 auto; width: 66px; text-align: center; padding: 12px 6px;
+    flex: 0 0 auto; width: 66px; text-align: center; padding: 10px 6px;
     background: var(--fc-surface-2); border: 1px solid var(--fc-green-border); border-radius: var(--fc-radius-md);
   }
   .wd-hour-time { font-family: var(--fc-font-mono); font-size: 0.68rem; color: var(--fc-text-muted); }
-  .wd-hour-icon { font-size: 1.4rem; margin: 6px 0; }
+  .wd-hour-icon { font-size: 1.4rem; margin: 4px 0; }
   .wd-hour-temp { font-size: 0.85rem; font-weight: 600; }
-  .wd-hour-precip { font-family: var(--fc-font-mono); font-size: 0.66rem; color: var(--fc-green-dim); margin-top: 4px; }
+  .wd-hour-precip { font-family: var(--fc-font-mono); font-size: 0.66rem; color: var(--fc-green-dim); margin-top: 3px; }
 
   /* ── 7-day forecast ── */
   #forecast {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
     gap: 10px;
   }
   .day-card {
-    display: flex; align-items: center; gap: 14px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 3px 10px;
     background: var(--fc-surface-2); border: 1px solid var(--fc-green-border); border-radius: var(--fc-radius-md);
-    padding: 14px 16px; transition: border-color var(--fc-transition);
+    padding: 10px 12px; transition: border-color var(--fc-transition);
   }
   .day-card:hover { border-color: var(--fc-green-border-hover); }
   .day-card.is-today { border-color: var(--fc-green-dim); background: var(--fc-green-glow); }
-  .day-icon { font-size: 1.7rem; flex: 0 0 auto; }
-  .day-info { flex: 1; min-width: 0; }
+  .day-icon { font-size: 1.45rem; line-height: 1; }
   .day-name { font-weight: 500; font-size: 0.88rem; color: var(--fc-text); }
-  .day-desc { font-size: 0.72rem; color: var(--fc-text-muted); font-family: var(--fc-font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .day-precip { font-size: 0.72rem; color: var(--fc-green-dim); font-family: var(--fc-font-mono); margin-top: 3px; }
-  .day-temps { flex: 0 0 auto; text-align: right; width: 92px; }
-  .day-hi-lo { font-family: var(--fc-font-mono); font-size: 0.85rem; }
+  .day-desc {
+    grid-column: 1 / -1;
+    font-size: 0.72rem; color: var(--fc-text-muted); font-family: var(--fc-font-mono);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .day-precip {
+    grid-column: 1 / 3;
+    font-size: 0.72rem; color: var(--fc-green-dim); font-family: var(--fc-font-mono); white-space: nowrap;
+  }
+  .day-hi-lo { font-family: var(--fc-font-mono); font-size: 0.85rem; text-align: right; white-space: nowrap; }
   .day-hi { color: var(--fc-text); font-weight: 600; }
   .day-lo { color: var(--fc-text-muted); }
   .day-range-track {
-    position: relative; height: 4px; border-radius: 2px; background: var(--fc-surface-3); margin-top: 6px;
+    position: relative; height: 4px; width: 82px; justify-self: end;
+    border-radius: 2px; background: var(--fc-surface-3);
   }
   .day-range-fill {
     position: absolute; top: 0; height: 100%; border-radius: 2px;
     background: linear-gradient(90deg, var(--fc-green-deep), var(--fc-green));
   }
+
+  /* ── Air quality ── */
+  .wd-aqi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+  }
+  .wd-aqi-card {
+    background: var(--fc-surface-2); border: 1px solid var(--fc-green-border); border-radius: var(--fc-radius-md);
+    padding: 10px 14px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  }
+  .wd-aqi-label { font-family: var(--fc-font-mono); font-size: 0.68rem; color: var(--fc-text-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .wd-aqi-val { font-family: var(--fc-font-mono); font-size: 0.95rem; font-weight: 600; color: var(--fc-text); }
+  .wd-aqi-sub { font-family: var(--fc-font-mono); font-size: 0.72rem; color: var(--fc-green-dim); margin-left: 6px; }
 
   .no-data { color: var(--fc-text-muted); font-style: italic; font-size: 0.88rem; }
 
@@ -244,6 +268,7 @@
     .wd-current { flex-direction: column; align-items: flex-start; padding: 20px; }
     .wd-stats { grid-template-columns: repeat(2, 1fr); width: 100%; }
     #forecast { grid-template-columns: 1fr; }
+    .wd-aqi-grid { grid-template-columns: repeat(2, 1fr); }
     .wd-header { flex-direction: column; align-items: flex-start; }
   }
 </style>
@@ -267,7 +292,7 @@
 
   <div class="wd-search-row">
     <div class="wd-search-field">
-      <input type="text" id="city-input" placeholder="Search for a city…" aria-label="Search for a city" autocomplete="off">
+      <input type="text" id="city-input" placeholder="City, State or ZIP (e.g. Chicago, IL or 60601)…" aria-label="Search by city, state, or ZIP code" autocomplete="off">
       <div class="wd-suggestions" id="suggestions" role="listbox" hidden></div>
     </div>
     <button id="search-btn" class="btn-fc">Search</button>
@@ -297,6 +322,11 @@
       <div class="wd-stat"><div class="wd-stat-label">UV index</div><div class="wd-stat-value" id="uv">—</div></div>
       <div class="wd-stat"><div class="wd-stat-label">Sunrise / Sunset</div><div class="wd-stat-value" id="sun">—</div></div>
     </div>
+  </section>
+
+  <section class="wd-section">
+    <div class="wd-section-title">Air quality</div>
+    <div class="wd-aqi-grid" id="aqi-grid"></div>
   </section>
 
   <section class="wd-section">
@@ -331,6 +361,7 @@
   let useImperial = true;         // default, refined on init from navigator.language
   let use24Hour = false;          // default 12-hour clock
   let currentRaw = null;          // metric baseline for the current-conditions card
+  let aqiRaw = null;              // current air-quality snapshot
   let dailyRaw = [];              // metric baseline forecast days
   let hourlyRaw = [];             // metric baseline next-24h entries
   let savedLocations = [];        // [{ name, latitude, longitude, country, admin1 }]
@@ -371,7 +402,8 @@
     uv: document.getElementById('uv'),
     sun: document.getElementById('sun'),
     hourly: document.getElementById('hourly'),
-    forecast: document.getElementById('forecast')
+    forecast: document.getElementById('forecast'),
+    aqiGrid: document.getElementById('aqi-grid')
   };
 
   // ─────────────────────────────────────────────────────────────
@@ -538,21 +570,43 @@
       forecast_days: '7'
     });
     const url = `https://api.open-meteo.com/v1/forecast?${params.toString()}`;
+    const aqiParams = new URLSearchParams({
+      latitude: lat,
+      longitude: lon,
+      current: 'us_aqi,pm2_5,pm10,ozone',
+      timezone: 'auto'
+    });
+    const aqiUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?${aqiParams.toString()}`;
 
     showStatus('Loading weather…', false);
     setLoading(true);
 
     let data;
+    let aqiData = null;
     try {
-      const res = await fetch(url, { signal });
-      if (!res.ok) throw new Error(`Weather API failed (${res.status})`);
-      data = await res.json();
+      const [weatherRes, aqiResult] = await Promise.all([
+        fetch(url, { signal }),
+        fetch(aqiUrl, { signal }).then(r => r.ok ? r.json() : null).catch(err => {
+          if (err.name === 'AbortError') throw err;
+          return null;
+        })
+      ]);
+      if (!weatherRes.ok) throw new Error(`Weather API failed (${weatherRes.status})`);
+      data = await weatherRes.json();
+      aqiData = aqiResult;
     } catch (err) {
       if (err.name === 'AbortError') return;
       setLoading(false);
       showStatus('Could not load weather for this location. Please try again.', true);
       return;
     }
+
+    aqiRaw = aqiData?.current ? {
+      aqi: aqiData.current.us_aqi ?? null,
+      pm25: aqiData.current.pm2_5 ?? null,
+      pm10: aqiData.current.pm10 ?? null,
+      ozone: aqiData.current.ozone ?? null
+    } : null;
 
     const now = data.current;
     currentRaw = {
@@ -613,6 +667,7 @@
     renderCurrent();
     renderHourly();
     renderForecast();
+    renderAqi();
   }
 
   function renderCurrent() {
@@ -665,19 +720,50 @@
       return `
         <div class="day-card ${day.isToday ? 'is-today' : ''}">
           <div class="day-icon">${info.icon}</div>
-          <div class="day-info">
-            <div class="day-name">${day.weekday}</div>
-            <div class="day-desc">${info.desc}</div>
-            <div class="day-precip">💧 ${formatPercent(day.precipChance)} chance</div>
-          </div>
-          <div class="day-temps">
-            <div class="day-hi-lo"><span class="day-hi">${formatTemp(day.high)}</span> <span class="day-lo">${formatTemp(day.low)}</span></div>
-            <div class="day-range-track">
-              <div class="day-range-fill" style="left:${startPct}%; width:${widthPct}%"></div>
-            </div>
+          <div class="day-name">${day.weekday}</div>
+          <div class="day-hi-lo"><span class="day-hi">${formatTemp(day.high)}</span> <span class="day-lo">${formatTemp(day.low)}</span></div>
+          <div class="day-desc">${info.desc}</div>
+          <div class="day-precip">💧 ${formatPercent(day.precipChance)} chance</div>
+          <div class="day-range-track">
+            <div class="day-range-fill" style="left:${startPct}%; width:${widthPct}%"></div>
           </div>
         </div>`;
     }).join('');
+  }
+
+  // ─────────────────────────────────────────────────────────────
+  // Render — air quality
+  // ─────────────────────────────────────────────────────────────
+  function aqiCategory(aqi) {
+    if (aqi == null) return '';
+    if (aqi <= 50) return 'Good';
+    if (aqi <= 100) return 'Moderate';
+    if (aqi <= 150) return 'Sensitive';
+    if (aqi <= 200) return 'Unhealthy';
+    if (aqi <= 300) return 'Very Unhealthy';
+    return 'Hazardous';
+  }
+
+  function formatMetric(val, unit, decimals = 1) {
+    return val == null ? '—' : `${val.toFixed(decimals)} ${unit}`;
+  }
+
+  function renderAqi() {
+    if (!aqiRaw) { el.aqiGrid.innerHTML = '<p class="no-data">No air quality data.</p>'; return; }
+    const cat = aqiCategory(aqiRaw.aqi);
+    const items = [
+      { label: 'US AQI', value: aqiRaw.aqi == null ? '—' : Math.round(aqiRaw.aqi), sub: cat },
+      { label: 'PM2.5', value: formatMetric(aqiRaw.pm25, 'µg/m³') },
+      { label: 'PM10', value: formatMetric(aqiRaw.pm10, 'µg/m³') },
+      { label: 'Ozone (O₃)', value: formatMetric(aqiRaw.ozone, 'µg/m³', 0) }
+    ];
+    el.aqiGrid.innerHTML = items.map(item => `
+      <div class="wd-aqi-card">
+        <span class="wd-aqi-label">${item.label}</span>
+        <span>
+          <span class="wd-aqi-val">${item.value}</span>${item.sub ? `<span class="wd-aqi-sub">${item.sub}</span>` : ''}
+        </span>
+      </div>`).join('');
   }
 
   // ─────────────────────────────────────────────────────────────
