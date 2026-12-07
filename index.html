@@ -133,19 +133,39 @@
   .wd-suggestion-sub { color: var(--fc-text-muted); font-size: 0.76rem; font-family: var(--fc-font-mono); margin-top: 2px; }
 
   /* ── Saved locations ── */
-  .wd-saved-row { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 12px; }
+  .wd-saved-row {
+    padding-bottom: 12px; overflow-x: auto; touch-action: pan-y;
+    scrollbar-width: thin; scrollbar-color: var(--fc-green-border-hover) transparent;
+  }
+  .wd-saved-track {
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
   .wd-chip {
     display: inline-flex; align-items: center; gap: 2px;
     padding-right: 8px; border-radius: 999px;
     border: 1px solid var(--fc-green-border); background: var(--fc-surface-2);
     font-size: 0.8rem; font-family: var(--fc-font-mono); color: var(--fc-text-muted);
-    cursor: grab;
-    transition: border-color var(--fc-transition), color var(--fc-transition), background var(--fc-transition), opacity var(--fc-transition);
+    cursor: grab; touch-action: pan-y; user-select: none;
+    transition: border-color var(--fc-transition), color var(--fc-transition), background var(--fc-transition), transform 0.15s ease, box-shadow 0.15s ease;
   }
   .wd-chip:hover { border-color: var(--fc-green-dim); color: var(--fc-text); }
   .wd-chip.is-active { border-color: var(--fc-green); color: var(--fc-green); background: var(--fc-green-glow); }
-  .wd-chip.is-dragging { opacity: 0.4; cursor: grabbing; }
-  .wd-chip.is-drag-over { border-color: var(--fc-green); box-shadow: 0 0 0 1px var(--fc-green); }
+  .wd-chip.is-dragging { opacity: 0.3; border-style: dashed; }
+  .wd-chip.is-drag-over {
+    border-style: dashed; border-color: var(--fc-green); background: var(--fc-green-glow);
+  }
+  .wd-chip-ghost {
+    position: fixed; left: 0; top: 0; z-index: 100; margin: 0; pointer-events: none;
+    border-color: var(--fc-green); background: var(--fc-surface-3); color: var(--fc-green);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--fc-green);
+    transition: none;
+  }
+  body.is-dragging-chip,
+  body.is-dragging-chip * { cursor: grabbing !important; }
+  .wd-chip--geo {
+    padding: 6px 14px; border-style: dashed; cursor: pointer; touch-action: auto; gap: 6px;
+  }
+  .wd-chip--geo:disabled { opacity: 0.4; cursor: default; pointer-events: none; }
   .wd-chip-btn {
     background: transparent; border: none; color: inherit; font: inherit;
     padding: 6px 6px 6px 14px; cursor: pointer;
@@ -197,7 +217,7 @@
   /* ── Hourly strip ── */
   .wd-hourly {
     display: flex; gap: 4px; overflow-x: auto; padding-bottom: 6px;
-    touch-action: pan-x;
+    touch-action: pan-x pan-y; cursor: grab; user-select: none;
     scrollbar-width: thin; scrollbar-color: var(--fc-green-border-hover) transparent;
   }
   .wd-hour {
@@ -292,11 +312,10 @@
 
   <div class="wd-search-row">
     <div class="wd-search-field">
-      <input type="text" id="city-input" placeholder="City, State or ZIP (e.g. Chicago, IL or 60601)…" aria-label="Search by city, state, or ZIP code" autocomplete="off">
+      <input type="text" id="city-input" placeholder="City, State or ZIP (e.g. Chicago, IL or 60601)" aria-label="Search by city, state, or ZIP code" autocomplete="off">
       <div class="wd-suggestions" id="suggestions" role="listbox" hidden></div>
     </div>
     <button id="search-btn" class="btn-fc">Search</button>
-    <button id="geo-btn" class="btn-fc btn-fc--ghost" title="Use my current location">📍 My location</button>
   </div>
 
   <div class="wd-saved-row" id="saved-row"></div>
@@ -356,6 +375,7 @@
   const TIME_KEY  = 'wd-use-24h';
   const MAX_SAVED = 8;
   const REFRESH_MS = 15 * 60 * 1000;
+  const GRAB_DELAY_MS = 200;
 
   let currentLocation = null;     // { name, latitude, longitude, country, admin1 }
   let useImperial = true;         // default, refined on init from navigator.language
@@ -374,7 +394,6 @@
   let geoAbort = null;
   let clockTimer = null;
   let clockFormatter = null;
-  let dragIdx = null;
 
   // ─────────────────────────────────────────────────────────────
   // DOM references
@@ -382,7 +401,6 @@
   const el = {
     cityInput: document.getElementById('city-input'),
     searchBtn: document.getElementById('search-btn'),
-    geoBtn: document.getElementById('geo-btn'),
     timeToggle: document.getElementById('time-toggle'),
     unitToggle: document.getElementById('unit-toggle'),
     suggestions: document.getElementById('suggestions'),
@@ -524,7 +542,8 @@
   function setLoading(isLoading) {
     el.currentCard.classList.toggle('is-loading', isLoading);
     el.searchBtn.disabled = isLoading;
-    el.geoBtn.disabled = isLoading;
+    const geoPill = el.savedRow.querySelector('[data-geo]');
+    if (geoPill) geoPill.disabled = isLoading;
   }
 
   // ─────────────────────────────────────────────────────────────
@@ -694,13 +713,63 @@
       : 'https://www.weather.gov/';
   }
 
-  el.hourly.addEventListener('wheel', e => {
-    if (el.hourly.scrollWidth <= el.hourly.clientWidth) return;
-    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-      e.preventDefault();
-      el.hourly.scrollLeft += e.deltaY;
-    }
-  }, { passive: false });
+  function enableHorizontalScroll(container, { touch = false, shouldStart, onDragStart, onDragEnd } = {}) {
+    container.addEventListener('wheel', e => {
+      if (container.scrollWidth <= container.clientWidth) return;
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        container.scrollLeft += e.deltaY;
+      }
+    }, { passive: false });
+
+    let drag = null;
+    container.addEventListener('pointerdown', e => {
+      if (!touch && e.pointerType !== 'mouse') return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (container.scrollWidth <= container.clientWidth) return;
+      if (shouldStart && !shouldStart(e)) return;
+      drag = { id: e.pointerId, startX: e.clientX, startY: e.clientY, scrollLeft: container.scrollLeft, active: false };
+    });
+
+    document.addEventListener('pointermove', e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.startX;
+      const dy = e.clientY - drag.startY;
+      if (!drag.active) {
+        if (Math.abs(dy) > 6 && Math.abs(dy) > Math.abs(dx)) {
+          drag = null;
+          return;
+        }
+        if (Math.abs(dx) > 5) {
+          drag.active = true;
+          onDragStart?.();
+          if (e.pointerType === 'mouse') document.body.classList.add('is-dragging-chip');
+        }
+      }
+      if (drag.active) {
+        e.preventDefault();
+        container.scrollLeft = drag.scrollLeft - dx;
+      }
+    });
+
+    const end = e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const wasActive = drag.active;
+      drag = null;
+      if (wasActive) {
+        document.body.classList.remove('is-dragging-chip');
+        onDragEnd?.();
+      }
+    };
+    document.addEventListener('pointerup', end);
+    document.addEventListener('pointercancel', end);
+
+    return () => {
+      if (drag?.active) document.body.classList.remove('is-dragging-chip');
+      drag = null;
+    };
+  }
+  enableHorizontalScroll(el.hourly);
 
   function renderHourly() {
     if (!hourlyRaw.length) { el.hourly.innerHTML = '<p class="no-data">No hourly data.</p>'; return; }
@@ -803,6 +872,10 @@
   }
 
   function rememberLocation(geo) {
+    if (geo.isGeo) {
+      renderSavedChips();
+      return;
+    }
     const entry = {
       name: geo.name, latitude: geo.latitude, longitude: geo.longitude,
       country: geo.country || '', admin1: geo.admin1 || ''
@@ -825,20 +898,72 @@
   }
 
   function renderSavedChips() {
-    if (!savedLocations.length) { el.savedRow.innerHTML = ''; return; }
-    el.savedRow.innerHTML = savedLocations.map((loc, i) => {
-      const isActive = currentLocation && sameLocation(loc, currentLocation);
+    const geoActive = !!currentLocation?.isGeo;
+    const geoPill = `<button type="button" class="wd-chip wd-chip--geo ${geoActive ? 'is-active' : ''}" data-geo title="Use my current location">📍 Current</button>`;
+    const savedPills = savedLocations.map((loc, i) => {
+      const isActive = !geoActive && currentLocation && sameLocation(loc, currentLocation);
       const safeName = escapeHtml(loc.name);
       return `
-        <span class="wd-chip ${isActive ? 'is-active' : ''}" draggable="true" data-idx="${i}">
+        <span class="wd-chip ${isActive ? 'is-active' : ''}" data-idx="${i}">
           <button type="button" class="wd-chip-btn">${safeName}</button>
           <button type="button" class="wd-chip-remove" aria-label="Remove ${safeName}" title="Remove">✕</button>
         </span>`;
     }).join('');
+    el.savedRow.innerHTML = `<div class="wd-saved-track">${geoPill + savedPills}</div>`;
+    updateSavedRowLayout();
   }
 
+  function updateSavedRowLayout() {
+    const track = el.savedRow.firstElementChild;
+    if (!track) return;
+    track.style.width = '';
+    let rows = 0;
+    let prevTop = -1;
+    for (const child of track.children) {
+      if (child.offsetTop !== prevTop) {
+        prevTop = child.offsetTop;
+        if (++rows > 2) break;
+      }
+    }
+    if (rows <= 2) return;
+    let total = 0;
+    for (const c of track.children) total += c.offsetWidth + 8;
+    const target = total / 2;
+    let row1 = 0;
+    for (const c of track.children) {
+      const next = row1 + c.offsetWidth + 8;
+      if (row1 > 0 && next > target && total - row1 <= next) break;
+      row1 = next;
+    }
+    track.style.width = `${Math.max(row1, total - row1)}px`;
+  }
+  new ResizeObserver(updateSavedRowLayout).observe(el.savedRow);
+
+  let dragState = null;
+  let suppressChipClick = false;
+
+  function suppressNextChipClick() {
+    suppressChipClick = true;
+    setTimeout(() => { suppressChipClick = false; }, 0);
+  }
+
+  const cancelSavedScroll = enableHorizontalScroll(el.savedRow, {
+    touch: true,
+    shouldStart: e => !e.target.closest('.wd-chip-remove'),
+    onDragStart: clearChipDragState,
+    onDragEnd: suppressNextChipClick
+  });
+
   el.savedRow.addEventListener('click', e => {
-    const chip = e.target.closest('.wd-chip');
+    if (suppressChipClick) {
+      suppressChipClick = false;
+      return;
+    }
+    if (e.target.closest('[data-geo]')) {
+      requestCurrentLocation();
+      return;
+    }
+    const chip = e.target.closest('.wd-chip[data-idx]');
     if (!chip) return;
     const idx = Number(chip.dataset.idx);
     if (e.target.closest('.wd-chip-remove')) {
@@ -852,59 +977,115 @@
   });
 
   function clearChipDragState() {
-    dragIdx = null;
-    el.savedRow.querySelectorAll('.wd-chip').forEach(c => {
-      c.classList.remove('is-dragging', 'is-drag-over');
-    });
+    if (!dragState) return;
+    clearTimeout(dragState.timer);
+    dragState.chip.classList.remove('is-dragging');
+    dragState.overChip?.classList.remove('is-drag-over');
+    dragState.ghost?.remove();
+    document.body.classList.remove('is-dragging-chip');
+    dragState = null;
   }
 
-  el.savedRow.addEventListener('dragstart', e => {
-    const chip = e.target.closest('.wd-chip');
-    if (!chip) return;
-    dragIdx = Number(chip.dataset.idx);
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', String(dragIdx));
-    chip.classList.add('is-dragging');
-  });
+  function positionGhost(state, x, y) {
+    if (!state.ghost) return;
+    state.ghost.style.transform = `translate3d(${x - state.offsetX}px, ${y - state.offsetY}px, 0) scale(1.04)`;
+  }
 
-  el.savedRow.addEventListener('dragover', e => {
-    if (dragIdx === null) return;
-    const chip = e.target.closest('.wd-chip');
+  el.savedRow.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.target.closest('.wd-chip-remove') || e.target.closest('[data-geo]')) return;
+    const chip = e.target.closest('.wd-chip[data-idx]');
     if (!chip) return;
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    el.savedRow.querySelectorAll('.wd-chip.is-drag-over').forEach(c => {
-      if (c !== chip) c.classList.remove('is-drag-over');
-    });
-    if (Number(chip.dataset.idx) !== dragIdx) {
-      chip.classList.add('is-drag-over');
-    }
-  });
-
-  el.savedRow.addEventListener('dragleave', e => {
-    const chip = e.target.closest('.wd-chip');
-    if (chip && !chip.contains(e.relatedTarget)) {
-      chip.classList.remove('is-drag-over');
-    }
-  });
-
-  el.savedRow.addEventListener('drop', e => {
-    if (dragIdx === null) return;
-    const chip = e.target.closest('.wd-chip');
-    if (!chip) return;
-    e.preventDefault();
-    const targetIdx = Number(chip.dataset.idx);
-    const fromIdx = dragIdx;
     clearChipDragState();
-    if (targetIdx !== fromIdx) {
-      const [moved] = savedLocations.splice(fromIdx, 1);
-      savedLocations.splice(targetIdx, 0, moved);
-      writeStorage(SAVED_KEY, savedLocations);
-      renderSavedChips();
+    const rect = chip.getBoundingClientRect();
+    const state = {
+      pointerId: e.pointerId,
+      fromIdx: Number(chip.dataset.idx),
+      chip,
+      startX: e.clientX,
+      startY: e.clientY,
+      offsetX: e.clientX - rect.left,
+      offsetY: e.clientY - rect.top,
+      active: false,
+      ghost: null,
+      overChip: null,
+      targetIdx: null,
+      timer: null
+    };
+    state.timer = setTimeout(() => {
+      if (dragState !== state) return;
+      cancelSavedScroll();
+      state.active = true;
+      chip.classList.add('is-dragging');
+      document.body.classList.add('is-dragging-chip');
+      const ghost = chip.cloneNode(true);
+      ghost.classList.remove('is-dragging', 'is-drag-over');
+      ghost.classList.add('wd-chip-ghost');
+      ghost.removeAttribute('data-idx');
+      document.body.appendChild(ghost);
+      state.ghost = ghost;
+      positionGhost(state, state.startX, state.startY);
+    }, GRAB_DELAY_MS);
+    dragState = state;
+  });
+
+  function findDropChip(x, y) {
+    const direct = document.elementFromPoint(x, y)?.closest('.wd-chip[data-idx]');
+    if (direct) return direct;
+    const rowRect = el.savedRow.getBoundingClientRect();
+    if (x < rowRect.left || x > rowRect.right || y < rowRect.top || y > rowRect.bottom) return null;
+    const chips = el.savedRow.querySelectorAll('.wd-chip[data-idx]');
+    let lastInRow = null;
+    for (const c of chips) {
+      const r = c.getBoundingClientRect();
+      if (y >= r.top && y <= r.bottom) {
+        if (x < r.left) return c;
+        lastInRow = c;
+      }
+    }
+    return lastInRow || chips[chips.length - 1] || null;
+  }
+
+  document.addEventListener('pointermove', e => {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    if (!dragState.active) {
+      if (Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY) > 8) {
+        clearChipDragState();
+      }
+      return;
+    }
+    e.preventDefault();
+    positionGhost(dragState, e.clientX, e.clientY);
+    const hit = findDropChip(e.clientX, e.clientY);
+    const nextOver = hit && Number(hit.dataset.idx) !== dragState.fromIdx ? hit : null;
+    if (nextOver !== dragState.overChip) {
+      dragState.overChip?.classList.remove('is-drag-over');
+      nextOver?.classList.add('is-drag-over');
+      dragState.overChip = nextOver;
+      dragState.targetIdx = nextOver ? Number(nextOver.dataset.idx) : null;
     }
   });
 
-  el.savedRow.addEventListener('dragend', clearChipDragState);
+  function finishChipDrag(e) {
+    if (!dragState || e.pointerId !== dragState.pointerId) return;
+    const { active, fromIdx, targetIdx } = dragState;
+    clearChipDragState();
+    if (active) {
+      suppressNextChipClick();
+      if (targetIdx !== null && targetIdx !== fromIdx) {
+        const [moved] = savedLocations.splice(fromIdx, 1);
+        savedLocations.splice(targetIdx, 0, moved);
+        writeStorage(SAVED_KEY, savedLocations);
+        renderSavedChips();
+      }
+    }
+  }
+
+  document.addEventListener('touchmove', e => {
+    if (dragState?.active) e.preventDefault();
+  }, { passive: false });
+  document.addEventListener('pointerup', finishChipDrag);
+  document.addEventListener('pointercancel', finishChipDrag);
 
   // ─────────────────────────────────────────────────────────────
   // Suggestions dropdown (delegated clicks)
@@ -1019,7 +1200,7 @@
 
   el.searchBtn.addEventListener('click', () => loadLocationByName(el.cityInput.value.trim()));
 
-  el.geoBtn.addEventListener('click', () => {
+  function requestCurrentLocation() {
     if (!navigator.geolocation) {
       showStatus('Geolocation is not supported by this browser.', true);
       return;
@@ -1028,15 +1209,16 @@
     navigator.geolocation.getCurrentPosition(
       pos => {
         selectLocation({
-          name: 'My Location',
+          name: 'Current Location',
           latitude: pos.coords.latitude,
           longitude: pos.coords.longitude,
-          country: '', admin1: ''
+          country: '', admin1: '',
+          isGeo: true
         });
       },
       () => showStatus('Could not access your location — check browser permissions.', true)
     );
-  });
+  }
 
   // ─────────────────────────────────────────────────────────────
   // Visibility-aware auto-refresh & city clock
